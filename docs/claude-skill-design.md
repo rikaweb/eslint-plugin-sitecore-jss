@@ -241,12 +241,63 @@ not a benchmark. What the plugin adds with evidence is the linter workflow (`/js
 detection and explanations) and a scaffold that passes the linter by construction; whether the
 skill improves weaker models or sparser projects is untested.
 
+## Real runs with the CLI logged in (2026-11-29)
+
+The limitation recorded above no longer holds: the `claude` CLI was logged in, and the evals and
+both commands were run for real with `claude` 2.1.283 (model `claude-opus-5-5`), plugin 0.1.2
+loaded through `--plugin-dir`, and `eslint-plugin-sitecore-jss@2.0.1` from npm in both starter apps.
+
+### Trigger evals
+
+```sh
+claude plugin eval ./claude-plugin --runs 3 --trust-plugin --no-publish --ablation none -j 4 --keep-temp
+```
+
+| | Runs | Correct |
+|---|---|---|
+| Should load the skill (5 cases) | 15 | 15 |
+| Should not load the skill (4 cases) | 12 | 12 (no misfire) |
+| **Total** | **27** | **27**, about 3.50 USD, 156 s |
+
+Every grader verdict was compared with the run's trace (a `Skill` call for `sitecore-fields` or not):
+27 of 27 agree. The description was left as it is; there was nothing to optimise against.
+
+The first attempt used `llm` graders and reported 5 of 9 cases passing. That was the judge, not the
+skill: it failed 8 of 12 no-trigger runs, and a re-run with traces kept showed that none of those
+runs had called the skill (one of them had called no tool at all). The graders are now `tool_used`
+checks (`min: 1` for trigger cases, `min: 0, max: 0` for the others).
+
+### Commands
+
+Each was started as `claude -p "/jss:..." --plugin-dir ./claude-plugin --setting-sources project
+--strict-mcp-config` in the app folder, with only `node`, `ls` and the file tools allowed.
+`${CLAUDE_PLUGIN_ROOT}` was substituted in all runs.
+
+| Run | Result |
+|---|---|
+| `/jss:component NewsTeaser Headline:text Summary:richtext Photo:image ReadMore:link PublishedOn:date`, App Router | wrote `src/components/NewsTeaser.tsx` in the neighbours' style. First run: the file was correct, but the model chained `cd ...; npx eslint ...; npx tsc ... | grep` for the checks, which a non-interactive run refuses, so it reported the file as unverified. After the fix below: 11 turns, no permission denial, "0 findings" and "0 errors in this file" from the two scripts. Checked independently: 0 linter findings, no `tsc` line, Prettier clean. |
+| `/jss:component DocumentCard Heading:text Details:richtext Thumbnail:image MoreInfo:link Brochure:file Featured:checkbox`, Pages Router | wrote `src/components/DocumentCard.tsx`, ran Prettier, ESLint and `tsc` itself; 0 findings, only the app's own `HeaderST.tsx` TS6133. Checked independently with the same result. |
+| `/jss:review src/components/eslint-plugin-test`, App Router, read-only | 19 findings, 15 fixable, 4 by hand, 3 from other rules (the same 26 / 22 / 4 messages as before); each of the 4 explained with the right reason, including the 2.0.1 alias route for `next/link` / `next/image`; notes on `alt="Hero"` and `Read more` overriding the author's values; missing-datasource handling listed under "Not from the linter". |
+| `/jss:review` (no arguments), cache-components app without the linter | 5 turns: reported `installed-not-declared`, the install command without `typescript`, and a diff against that app's `defineConfig` flat config; asked the two questions in one message and changed nothing. |
+
+### Fixed after these runs
+
+- `scripts/check-types.mjs`: type-checks with the project's TypeScript and prints only the errors in
+  the given files. With `lint-fields.mjs` the verification is two plain `node` commands, so it no
+  longer depends on a shell pipeline being approved. Both commands and the scaffolding reference
+  name the two scripts, and say to run each check as its own command.
+- Reference files now say that `${CLAUDE_PLUGIN_ROOT}` is only substituted in skill and command
+  text, and to take the real path from there.
+- Eval graders are deterministic (see above).
+
+Still not done: an interactive session, a run inside the Pages editor, the legacy config offer on a
+project without the linter, and any agent other than Claude with the `AGENTS.md` export.
+
 ## Follow-ups
 
-1. Log the CLI in and run `claude plugin eval ./claude-plugin --runs 3`; tune the skill description
-   from the result (skill-creator's description optimisation loop).
-2. Run both commands for real through `claude -p ... --plugin-dir`, and once in an interactive
-   session inside the Pages editor workflow.
+1. Done on 2026-11-29: trigger evals, 27 of 27 runs correct (see "Real runs").
+2. Done on 2026-11-29 for headless runs of both commands; an interactive session inside the Pages
+   editor workflow is still open.
 3. Try `/jss:review` on an ESLint 8 project that lacks the linter, to exercise the legacy config offer.
 4. Done after the first merge: `docs/AGENTS.sitecore-fields.md` is generated from the skill body and
    three sections of `linter.md` by `scripts/build-agents-md.mjs`, and `tests/agents-md.test.ts` fails

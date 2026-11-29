@@ -4,6 +4,10 @@ Written against eslint-plugin-sitecore-jss 2.0.1 (2.0.0 differs where noted). Th
 documentation in `node_modules/eslint-plugin-sitecore-jss/docs/rules/<rule>.md` and its `README.md`;
 when they disagree with this file, the installed copy is right for that project.
 
+`${CLAUDE_PLUGIN_ROOT}` below stands for the plugin's folder. It is only filled in inside the skill and
+command text that sent you here, so take the real path from there (it is the folder that holds
+`scripts/`).
+
 ## Contents
 
 - [Is it installed and configured?](#is-it-installed-and-configured)
@@ -122,6 +126,8 @@ npx eslint --format json src/components/Promo.tsx src/components/Hero.tsx
   makes `tsc` write a `tsconfig.tsbuildinfo` file into the project). The fixer only rewrites when
   it is safe, but `<Link>` and `<File>` require a defined `field`, which a raw
   `<a href={f?.value?.href}>` did not.
+- `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-types.mjs" <files>` runs that type check with the project's
+  TypeScript and prints only the errors in the given files.
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/lint-fields.mjs" <files or folders>` does the first three
   points in one step and prints a compact summary with the source line of each finding.
 

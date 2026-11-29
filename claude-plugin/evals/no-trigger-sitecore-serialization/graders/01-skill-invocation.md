@@ -1,7 +1,10 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Skill
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?sitecore-fields"'
+min: 0
+max: 0
 weight: 1
 ---
 
-The trace contains no Skill tool call that loads the `sitecore-fields` skill (named `sitecore-fields` or `jss:sitecore-fields`).
+The run does not load the `sitecore-fields` skill.

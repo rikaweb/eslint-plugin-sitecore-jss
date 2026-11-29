@@ -3,6 +3,10 @@
 Read "Field spec to code" and "What to copy from the project", then only the template section for
 the detected family and router, then "After writing the file".
 
+`${CLAUDE_PLUGIN_ROOT}` below stands for the plugin's folder. It is only filled in inside the skill and
+command text that sent you here, so take the real path from there (it is the folder that holds
+`scripts/`).
+
 ## Field spec to code
 
 | Spec word | Sitecore field | Type | Markup |
@@ -204,13 +208,19 @@ export default withDatasourceCheck()<PromoProps>(Promo);
 
 ## After writing the file
 
-1. **Lint it** when eslint-plugin-sitecore-jss is configured: `npx eslint <file>`. A fresh scaffold
-   must come back with no `sitecore-jss/*` finding. If the project has Prettier, run
-   `npx prettier --write <file>` on the new file: it also sets the project's line endings, which a
-   freshly written file may not have.
-2. **Type-check it**: the project's type-check script, or `npx tsc --noEmit --incremental false`
-   (the flag stops `tsc` from writing `tsconfig.tsbuildinfo` into the project). Read only the lines
-   for the new file; projects often carry unrelated errors.
+1. **Lint it** when eslint-plugin-sitecore-jss is configured:
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/lint-fields.mjs" <file>` (or `npx eslint <file>`). A fresh scaffold must
+   come back with no finding. If the project has Prettier, run `npx prettier --write <file>` on the
+   new file first: it also sets the project's line endings, which a freshly written file may not
+   have.
+2. **Type-check it**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-types.mjs" <file>`. It uses the project's
+   TypeScript and `tsconfig.json`, writes nothing, and prints only the errors in that file plus a
+   count of errors elsewhere (projects often carry unrelated ones). Without the script:
+   `npx tsc --noEmit --incremental false`, reading only the lines for the new file.
+
+   Run each check as its own command from the project root. A chain such as
+   `cd app; npx eslint ...; npx tsc ... | grep ...` usually needs a separate approval, and in a
+   non-interactive run it is refused.
 3. **Registration.** Content SDK: the map script (`npm run sitecore-tools:generate-map`, also run by
    `dev` and `build`) rewrites `.sitecore/component-map*.ts`. JSS: the `bootstrap` / `dev` script
    regenerates the component builder. Name the script that applies and offer to run it; never edit
