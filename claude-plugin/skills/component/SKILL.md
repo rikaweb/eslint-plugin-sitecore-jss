@@ -50,7 +50,14 @@ sections, the template for the detected family and router, and its last section.
    Import from `importSource`, and import only what the file uses. Keep the markup minimal and
    semantic: no invented copy, no placeholder content.
 
-4. **Verify and report**, following "After writing the file" in `scaffolding.md`.
+4. **Verify and report**, following "After writing the file" in `scaffolding.md`. Run each check as
+   its own command from `root`:
+
+   ```sh
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/lint-fields.mjs" <file>
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/check-types.mjs" <file>
+   ```
+
    - If `linter.status` is not `configured`, say in one line that the linter could not check the
      file and that `/jss:review` can set it up. Do not install it here.
    - Report the file path, each field with its type and component, the verification results as they

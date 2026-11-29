@@ -152,10 +152,9 @@ If there is anything to fix, offer the following (with `--fix` in the arguments,
    component's name).
 2. `npx eslint --fix <files>` for the fixable findings. Skip when the linter is not set up.
 3. The remaining manual rewrites: findings without a fix, and the step 5 items.
-4. Verify: run `lint-fields.mjs` again, then the type check, reading only the lines for the
-   touched files. Use a type-check script if `scripts` in the detect output has one (that list is
-   filtered to lint, type-check, format, build and map scripts); otherwise
-   `npx tsc --noEmit --incremental false`.
+4. Verify, each as its own command from `root`: `lint-fields.mjs` again, then
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-types.mjs" <touched files>`, which prints only the type errors in
+   those files.
 
 Report what changed and what is still open. If the lint run was clean and step 5 found nothing, say
 exactly that in one or two lines.
